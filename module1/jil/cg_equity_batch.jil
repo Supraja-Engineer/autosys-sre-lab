@@ -1,0 +1,44 @@
+insert_job: BOX_EQUITY_BATCH
+job_type: BOX
+owner: sre-team
+date_conditions: weekdays
+start_times: "05:58"
+description: "Master BOX for equity batch workflow"
+alarm_if_fail: 1
+insert_job: CG_MARKET_FEED
+job_type: FT
+box_name: BOX_EQUITY_BATCH
+owner: data-team
+watch_file: /app/data/feed/mkt_feed.dat
+watch_interval: 60
+description: "Waits for market feed file before NAV calc"
+std_out_file: /app/logs/autosys/CG_MARKET_FEED.$DATE.log
+std_err_file: /app/logs/autosys/CG_MARKET_FEED.$DATE.err
+insert_job: CG_EQUITY_NAV_CALC
+job_type: CMD
+box_name: BOX_EQUITY_BATCH
+machine: cg-prod-batch01
+owner: sre-team
+command: /app/scripts/autosys/nav_calc.sh
+condition: s(CG_MARKET_FEED)
+std_out_file: /app/logs/autosys/CG_EQUITY_NAV_CALC.$DATE.log
+std_err_file: /app/logs/autosys/CG_EQUITY_NAV_CALC.$DATE.err
+max_run_alarm: 30
+alarm_if_fail: 1
+n_retrys: 1
+retry_exitcode_range: 1-255
+description: "Calculates NAV for all equity funds"
+notification_emailaddress: equity-ops@mycompany.com
+insert_job: CG_PORTFOLIO_RECON
+job_type: CMD
+box_name: BOX_EQUITY_BATCH
+machine: cg-prod-recon01
+owner: ops-recon
+command: /app/scripts/autosys/portfolio_recon.sh
+condition: s(CG_EQUITY_NAV_CALC)
+std_out_file: /app/logs/autosys/CG_PORTFOLIO_RECON.$DATE.log
+std_err_file: /app/logs/autosys/CG_PORTFOLIO_RECON.$DATE.err
+max_run_alarm: 20
+alarm_if_fail: 1
+description: "Reconciles portfolio positions against NAV results"
+notification_emailaddress: equity-ops@mycompany.com
